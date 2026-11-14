@@ -41,3 +41,17 @@ test('D13 buckets are half-open except the current partial bucket, which include
     }
   }
 });
+
+test('D13 a now timestamp on a bucket boundary belongs only to the bucket that starts there', () => {
+  const boundaries = [
+    ['today', epoch('2026-11-14T13:00:00.000+09:00')],
+    ['week', epoch('2026-11-15T00:00:00.000+09:00')],
+    ['month', epoch('2026-12-01T00:00:00.000+09:00')],
+  ] as const;
+  for (const [period, now] of boundaries) {
+    const buckets = periodWindows(period, now).current.buckets;
+    const matching = buckets.filter(bucket => bucketContains(bucket, now));
+    expect(matching).toHaveLength(1);
+    expect(matching[0]).toMatchObject({ start: now, end: now, includeEnd: true });
+  }
+});

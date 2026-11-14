@@ -86,7 +86,7 @@ function buckets(period: Period, start: number, end: number): Bucket[] {
   while (cursor <= end) {
     const next = cursor + step;
     const bucketEnd = Math.min(next, end);
-    result.push({ start: cursor, end: bucketEnd, includeEnd: bucketEnd === end, label: bucketLabel(period, cursor) });
+    result.push({ start: cursor, end: bucketEnd, includeEnd: cursor === end || next > end, label: bucketLabel(period, cursor) });
     cursor = next;
   }
   return result;

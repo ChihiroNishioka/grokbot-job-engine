@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './e2e',
-  testMatch: '**/*.spec.ts',
+  testDir: './test/dashboard',
+  testMatch: 'ui.spec.ts',
   use: {
     baseURL: 'http://127.0.0.1:3322',
     ...(existsSync('/usr/bin/google-chrome') ? { channel: 'chrome' as const } : {}),

@@ -29,14 +29,15 @@ test('D19 ordinary job and trace responses omit body, result, full error, handle
   const context = dashboardContext();
   try {
     const handle = 'email:private-member@example.com';
-    const job = context.seedJob({ requester_id: 'member', sender_handle: handle, request_text: 'request-secret-marker', source_message_id: 'private-message-id', source_chat_id: 'chat-a' });
+    const sourceChatId = 'chat-a';
+    const job = context.seedJob({ requester_id: 'member', sender_handle: handle, request_text: 'request-secret-marker', source_message_id: 'private-message-id', source_chat_id: sourceChatId });
     context.db.prepare("UPDATE jobs SET status='failed',result=?,error=?,claim_token='dummy-claim-token-secret' WHERE job_id=?").run(JSON.stringify({ value: 'result-secret-marker' }), JSON.stringify({ code: 'WORKER_FAILED', message: 'full-error-secret-marker' }), job.job_id);
     context.db.prepare("INSERT INTO job_events(job_id,at,actor,type,detail,reason) VALUES (?,?,?,?,?,?)").run(job.job_id, context.clock.now(), 'api', 'job.failed', JSON.stringify({ detail: 'event-secret-marker' }), 'reason-secret-marker');
     const login = await context.login();
     for (const path of [`/api/jobs/${job.job_id}`, `/api/jobs/${job.job_id}/trace`, '/api/inbox/failures']) {
       const response = await context.json('GET', path, undefined, { Cookie: login.cookie });
       const body = await response.text();
-      for (const privateValue of ['request-secret-marker', 'result-secret-marker', 'full-error-secret-marker', handle, 'private-message-id', 'private-chat-id', 'dummy-claim-token-secret', 'event-secret-marker', 'reason-secret-marker']) {
+      for (const privateValue of ['request-secret-marker', 'result-secret-marker', 'full-error-secret-marker', handle, 'private-message-id', sourceChatId, 'dummy-claim-token-secret', 'event-secret-marker', 'reason-secret-marker']) {
         expect(body).not.toContain(privateValue);
       }
     }

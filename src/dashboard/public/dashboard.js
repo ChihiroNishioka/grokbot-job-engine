@@ -35,8 +35,18 @@ function widthClass(value) {
   const percent = Math.max(0, Math.min(100, Math.round(value)));
   const className = `dashboard-width-${percent}`;
   const sheet = [...document.styleSheets].find(item => item.href === `${location.origin}/assets/dashboard.css`);
-  if (sheet && !sheet.cssRules.some(rule => rule.cssText.startsWith(`.${className} `) || rule.cssText.startsWith(`.${className}{`))) {
-    try { sheet.insertRule(`.${className}{width:${percent}%}`, sheet.cssRules.length); } catch { return ''; }
+  if (sheet) {
+    let found = false;
+    for (let index = 0; index < sheet.cssRules.length; index += 1) {
+      const rule = sheet.cssRules.item(index);
+      if (rule && (rule.cssText.startsWith(`.${className} `) || rule.cssText.startsWith(`.${className}{`))) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      try { sheet.insertRule(`.${className}{width:${percent}%}`, sheet.cssRules.length); } catch { return ''; }
+    }
   }
   return className;
 }
@@ -47,6 +57,15 @@ async function api(path, options = {}) {
   if (csrfNonce && options.method === 'POST' && path !== '/login') headers.set('X-CSRF-Token', csrfNonce);
   const response = await fetch(path, { ...options, headers, credentials: 'same-origin' });
   const result = await response.json().catch(() => ({}));
+  if (response.status === 401 && path.startsWith('/api/')) {
+    csrfNonce = '';
+    pendingAction = null;
+    pendingReveal = null;
+    mutationsEnabled = false;
+    if (actionDialog.open) actionDialog.close();
+    if (reauthDialog.open) reauthDialog.close();
+    showLogin();
+  }
   return { response, result };
 }
 
@@ -123,6 +142,7 @@ function openAction(job, action) {
     expected: job.expected,
     job_id: job.job_id,
     job,
+    confirmed: false,
   };
   const labels = { approve: ['承認の確認', '承認待ちから受付済みにします。'], reject: ['却下の確認', '承認待ちをキャンセル済みにします。'], retry: ['再実行の確認', '失敗したジョブを再実行待ちにします。'] };
   actionTitle.textContent = labels[action][0];
@@ -216,6 +236,7 @@ function renderChart(data) {
   const heading = element('div', 'panel-heading');
   heading.append(element('h2', '', state.dimension === 'status' ? '状態の推移' : state.dimension === 'requester' ? '依頼者の推移' : 'ボットの推移'));
   heading.append(renderTabs([['status', '状態'], ['requester', '依頼者'], ['bot', 'ボット']], state.dimension, value => {
+    if (state.dimension !== value) state.selectedSeries = null;
     state.dimension = value;
     state.selectedBucket = null;
     loadOverview();
@@ -317,7 +338,6 @@ function renderOverview(data) {
   content.append(listPanel);
   const note = element('p', 'token-note', `トークン数：${data.tokens}`);
   content.append(note);
-  state.selectedSeries = null;
 }
 
 function renderInbox(jobs) {
@@ -433,7 +453,7 @@ function showReauth() {
 }
 
 async function sendPendingAction() {
-  if (!pendingAction) return;
+  if (!pendingAction?.confirmed) return;
   actionConfirm.textContent = '再送する';
   try {
     const { response, result } = await api(`/api/jobs/${encodeURIComponent(pendingAction.job_id)}/actions`, { method: 'POST', body: JSON.stringify({ action_id: pendingAction.action_id, action: pendingAction.action, expected: pendingAction.expected }) });
@@ -445,7 +465,6 @@ async function sendPendingAction() {
     }
     const page = state.page;
     actionDialog.close();
-    pendingAction = null;
     if (page === 'approvals' || page === 'failures') await loadInbox(page);
     else if (state.detail) await loadJob(state.detail.job_id);
   } catch {
@@ -501,28 +520,46 @@ reauthForm.addEventListener('submit', async event => {
   input.value = '';
   try {
     const { response } = await api('/reauth', { method: 'POST', body: JSON.stringify({ token: value }) });
-    if (!response.ok) { setMessage(reauthMessage, 'トークンを確認してください。'); return; }
+    if (!response.ok) {
+      if (response.status === 401) {
+        const session = await api('/api/session');
+        if (!session.response.ok) return;
+        if (typeof session.result.csrfNonce === 'string') csrfNonce = session.result.csrfNonce;
+      }
+      setMessage(reauthMessage, 'トークンを確認してください。');
+      return;
+    }
     reauthDialog.close();
-    if (pendingAction) await sendPendingAction();
+    if (pendingAction?.confirmed) await sendPendingAction();
     else if (pendingReveal) await reveal(pendingReveal.job_id, pendingReveal.part);
   } catch { setMessage(reauthMessage, '再ログインできませんでした。'); }
 });
 
-actionForm.addEventListener('submit', event => { event.preventDefault(); void sendPendingAction(); });
+actionDialog.addEventListener('close', () => { pendingAction = null; });
+document.getElementById('action-cancel').addEventListener('click', () => actionDialog.close());
+document.getElementById('reauth-cancel').addEventListener('click', () => reauthDialog.close());
+actionForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!pendingAction) return;
+  pendingAction.confirmed = true;
+  void sendPendingAction();
+});
 for (const button of document.querySelectorAll('[data-page]')) {
   button.addEventListener('click', () => {
     const page = button.dataset.page;
-    if (page === 'overview') { state.dimension = 'status'; void loadOverview(); }
-    else if (page === 'requesters') { state.dimension = 'requester'; void loadOverview(); }
-    else if (page === 'bots') { state.dimension = 'bot'; void loadOverview(); }
+    if (page === 'overview') { state.dimension = 'status'; state.selectedSeries = null; void loadOverview(); }
+    else if (page === 'requesters') { state.dimension = 'requester'; state.selectedSeries = null; void loadOverview(); }
+    else if (page === 'bots') { state.dimension = 'bot'; state.selectedSeries = null; void loadOverview(); }
     else if (page === 'approvals' || page === 'failures') void loadInbox(page);
   });
 }
 document.getElementById('refresh-button').addEventListener('click', loadCurrentPage);
-document.getElementById('logout-button').addEventListener('click', async () => {
-  await api('/logout', { method: 'POST', body: '{}' }).catch(() => null);
-  csrfNonce = '';
-  showLogin();
-});
+for (const button of document.querySelectorAll('[data-logout]')) {
+  button.addEventListener('click', async () => {
+    await api('/logout', { method: 'POST', body: '{}' }).catch(() => null);
+    csrfNonce = '';
+    showLogin();
+  });
+}
 
 void enterOwner();

@@ -42,6 +42,7 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
 .topbar h1 { margin: 0; }
 #page-content { max-width: 1280px; margin: auto; }
 .mobile-nav { display: none; }
+.mobile-account { display: none; }
 .period-tabs, .dimension-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .period-tabs { margin-bottom: 17px; }
 .tab-button { min-height: 38px; padding: 0 16px; border: 1px solid #dbe1e5; border-radius: 9px; background: #fff; color: #596673; font-size: 13px; font-weight: 700; }
@@ -133,6 +134,8 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
   .main-content { margin-left: 0; padding: 21px 16px 96px; }
   .topbar { margin-bottom: 18px; }
   .topbar h1 { font-size: 24px; }
+  .mobile-account { display: flex; max-width: 1280px; align-items: center; justify-content: space-between; gap: 12px; margin: 0 auto 14px; padding: 9px 12px; border: 1px solid #e0e5e8; border-radius: 10px; background: #fff; }
+  .mobile-account .owner-label { font-size: 12px; }
   .period-cards { grid-template-columns: 1fr; gap: 8px; }
   .period-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 12px; padding: 13px 14px; }
   .period-card-label { grid-column: 1; margin: 0; }

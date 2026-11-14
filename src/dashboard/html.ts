@@ -31,13 +31,14 @@ export function dashboardHtml(): string {
           <button type="button" data-page="requesters">依頼者</button>
           <button type="button" data-page="bots">ボット</button>
         </nav>
-        <div class="sidebar-footer"><span class="owner-label">本人としてログイン中</span><button id="logout-button" class="quiet-button" type="button">ログアウト</button></div>
+        <div class="sidebar-footer"><span class="owner-label">本人としてログイン中</span><button class="quiet-button" type="button" data-logout>ログアウト</button></div>
       </aside>
       <main id="main-content" class="main-content" tabindex="-1">
         <header class="topbar">
           <div><p class="eyebrow">JOB ENGINE</p><h1 id="page-title">概況</h1></div>
           <button id="refresh-button" class="quiet-button" type="button">更新</button>
         </header>
+        <div class="mobile-account"><span class="owner-label">本人としてログイン中</span><button class="quiet-button" type="button" data-logout>ログアウト</button></div>
         <section id="page-content" aria-live="polite" aria-busy="false"></section>
       </main>
       <nav class="mobile-nav" aria-label="メインナビゲーション">
@@ -48,22 +49,22 @@ export function dashboardHtml(): string {
         <button type="button" data-page="bots"><span aria-hidden="true">●</span>ボット</button>
       </nav>
     </section>
-    <dialog id="reauth-dialog" class="dialog-card">
+    <dialog id="reauth-dialog" class="dialog-card" aria-labelledby="reauth-title">
       <form id="reauth-form" method="dialog">
-        <h2>再ログインが必要です</h2>
+        <h2 id="reauth-title">再ログインが必要です</h2>
         <p>操作を続けるには、ダッシュボードトークンを入力してください。</p>
         <label for="reauth-token">ダッシュボードトークン</label>
         <input id="reauth-token" name="token" type="password" autocomplete="current-password" required>
         <p id="reauth-message" class="message" role="alert" hidden></p>
-        <div class="dialog-actions"><button class="quiet-button" value="cancel">戻る</button><button class="primary-button" type="submit">再ログイン</button></div>
+        <div class="dialog-actions"><button id="reauth-cancel" class="quiet-button" type="button">戻る</button><button class="primary-button" type="submit">再ログイン</button></div>
       </form>
     </dialog>
-    <dialog id="action-dialog" class="dialog-card">
+    <dialog id="action-dialog" class="dialog-card" aria-labelledby="action-title">
       <form id="action-form" method="dialog">
         <h2 id="action-title">操作の確認</h2>
         <div id="action-summary" class="action-summary"></div>
         <p id="action-message" class="message" role="alert" hidden></p>
-        <div class="dialog-actions"><button class="quiet-button" value="cancel">戻る</button><button id="action-confirm" class="primary-button" type="submit">実行する</button></div>
+        <div class="dialog-actions"><button id="action-cancel" class="quiet-button" type="button">戻る</button><button id="action-confirm" class="primary-button" type="submit">実行する</button></div>
       </form>
     </dialog>
   </div>
